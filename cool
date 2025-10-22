@@ -1,0 +1,90 @@
+New-Item -ItemType Directory -Path "C:\IT305\Scripts" -Force
+
+
+# ================================
+#  Sysprep Automation Script
+#  Creates unattend.xml and runs Sysprep
+# ================================
+
+# Step 1: Define the unattend.xml contents
+$unattend = @'
+<?xml version="1.0" encoding="utf-8"?>
+<unattend xmlns="urn:schemas-microsoft-com:unattend">
+
+  <!-- PASS 1: windowsPE -->
+  <settings pass="windowsPE">
+    <component name="Microsoft-Windows-International-Core-WinPE"
+               processorArchitecture="amd64"
+               publicKeyToken="31bf3856ad364e35"
+               language="neutral"
+               versionScope="nonSxS">
+      <InputLocale>0409:00000409</InputLocale>
+      <SystemLocale>en-US</SystemLocale>
+      <UILanguage>en-US</UILanguage>
+      <UserLocale>en-US</UserLocale>
+    </component>
+  </settings>
+
+  <!-- PASS 4: specialize -->
+  <settings pass="specialize">
+    <component name="Microsoft-Windows-Shell-Setup"
+               processorArchitecture="amd64"
+               publicKeyToken="31bf3856ad364e35"
+               language="neutral"
+               versionScope="nonSxS">
+      <ComputerName>*</ComputerName>
+      <TimeZone>Pacific Standard Time</TimeZone>
+    </component>
+  </settings>
+
+  <!-- PASS 7: oobeSystem -->
+  <settings pass="oobeSystem">
+    <component name="Microsoft-Windows-International-Core"
+               processorArchitecture="amd64"
+               publicKeyToken="31bf3856ad364e35"
+               language="neutral"
+               versionScope="nonSxS">
+      <InputLocale>0409:00000409</InputLocale>
+      <SystemLocale>en-US</SystemLocale>
+      <UILanguage>en-US</UILanguage>
+      <UserLocale>en-US</UserLocale>
+    </component>
+
+    <component name="Microsoft-Windows-Shell-Setup"
+               processorArchitecture="amd64"
+               publicKeyToken="31bf3856ad364e35"
+               language="neutral"
+               versionScope="nonSxS">
+      <OOBE>
+        <HideEULAPage>true</HideEULAPage>
+        <NetworkLocation>Work</NetworkLocation>
+        <ProtectYourPC>1</ProtectYourPC>
+      </OOBE>
+    </component>
+  </settings>
+</unattend>
+'@
+
+# Step 2: Save unattend.xml
+$path = 'C:\Windows\System32\Sysprep\unattend.xml'
+$unattend | Out-File -FilePath $path -Encoding UTF8 -Force
+
+# Step 3: Verify file creation
+if (Test-Path $path) {
+    Write-Host "Unattend.xml created successfully at $path" -ForegroundColor Green
+} else {
+    Write-Host "Failed to create unattend.xml" -ForegroundColor Red
+    exit
+}
+
+# Step 4: Run Sysprep
+cd C:\Windows\System32\Sysprep
+Start-Process -FilePath ".\sysprep.exe" -ArgumentList "/generalize","/oobe","/shutdown","/unattend:$path" -Wait
+Write-Host "Sysprep completed; system will shut down automatically." -ForegroundColor Cyan
+
+
+
+
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+cd C:\IT305\Scripts
+.\Run-Sysprep.ps1
